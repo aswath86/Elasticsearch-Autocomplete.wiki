@@ -68,4 +68,80 @@ And, of-course, here is a good list of English stop words if you want to use,
 ```
 
 
-5.
+5. And here is the actual part where we create the "type_ahead" index that will be used for the autocomplete feature.
+
+```
+PUT /type_ahead?pretty=true
+```
+
+```
+PUT /type_ahead/_mapping/doc_records?pretty=true
+{
+  "doc_records": {
+    "properties": {
+      "dictionary": {
+        "type": "text",
+        "fielddata": true
+      },
+      "count": {
+        "type": "integer"
+      }
+    }
+  }
+}
+```
+
+6. and load the extracted terms to the "type_ahead" index. Let's use the Bulk API to do this,
+
+[https://www.elastic.co/guide/en/elasticsearch/reference/current/docs-bulk.html](https://www.elastic.co/guide/en/elasticsearch/reference/current/docs-bulk.html)
+
+```
+POST /_bulk
+{"create":{"_index":"type_ahead","_type":"doc_records","_id":"1"}}
+{"dictionary":"circuit","count":"12"}
+{"create":{"_index":"type_ahead","_type":"doc_records","_id":"2"}}
+{"dictionary":"brakes","count":"11"}
+{"create":{"_index":"type_ahead","_type":"doc_records","_id":"3"}}
+{"dictionary":"motor","count":"11"}
+{"create":{"_index":"type_ahead","_type":"doc_records","_id":"4"}}
+{"dictionary":"engine","count":"11"}
+{"create":{"_index":"type_ahead","_type":"doc_records","_id":"5"}}
+{"dictionary":"model","count":"11"}
+{"create":{"_index":"type_ahead","_type":"doc_records","_id":"6"}}
+{"dictionary":"diagnostic","count":"11"}
+{"create":{"_index":"type_ahead","_type":"doc_records","_id":"7"}}
+{"dictionary":"date","count":"10"}
+{"create":{"_index":"fire","_type":"doc_records","_id":"8"}}
+{"dictionary":"first","count":"10"}
+{"create":{"_index":"type_ahead","_type":"doc_records","_id":"9"}}
+{"dictionary":"model","count":"10"}
+{"create":{"_index":"type_ahead","_type":"doc_records","_id":"10"}}
+{"dictionary":"moderator","count":"10"}
+```
+
+
+7. Finally, the purpose of this, getting the autocomplete suggestion. See how we sort it based on the count? That determines that the most popular words are suggested first. The "query" takes in the characters that are keyed-in
+
+```
+GET type_ahead/_search
+{
+  "query": {
+    "match_phrase_prefix": {
+      "dictionary": {
+        "query": "mo",
+        "max_expansions": 5
+      }
+    }
+  },
+  "sort": [
+    {
+      "count": {
+        "order": "desc",
+        "mode": "avg"
+      }
+    }
+  ]
+}
+```
+
+8. Well, I have used "finally" at the penultimate step so I cannot use it again. Nevertheless, don't forget to improvise. 
